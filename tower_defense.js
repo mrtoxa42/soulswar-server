@@ -1,6 +1,7 @@
 'use strict';
 const crypto = require('node:crypto');
 const RULES = require('./tower_defense.json');
+const Progress = require('./tower_defense_progression');
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 function point(path, progress) {
   for (let i = 1; i < path.length; i++) {
@@ -107,7 +108,13 @@ class TowerDefense {
           map: 0,
           chapter: 1,
           wave: 0,
-          hp: RULES.baseHealth,
+          hp: 20,
+          gold: 0,
+          upgrades: { range: 0, health: 0, support: 0 },
+          drops: [],
+          nextDrop: 0,
+          helpers: [],
+          events: [],
           enemies: [],
           shots: [],
           nextEnemy: 0,
@@ -146,11 +153,40 @@ class TowerDefense {
     if (d.action === 'place' && r.phase === 'placement') {
       if (
         !validCell(r.map, d.cell) ||
-        [...r.players.values()].some((o) => o !== m && o.cell === d.cell)
+        [...r.players.values()].some((o) => o !== m && o.cell === d.cell) ||
+        r.helpers.some((h) => h.cell === d.cell)
       )
         return this.error(p, 'choose_an_empty_build_grid');
       m.cell = d.cell;
       m.ready = false;
+      this.publish(r);
+      return;
+    }
+    if (d.action === 'buy') {
+      if (!Progress.buy(r, d.item)) return this.error(p, 'upgrade_unavailable');
+      this.helpers(r);
+      this.publish(r);
+      return;
+    }
+    if (d.action === 'ready' && r.phase === 'shop') {
+      m.ready = true;
+      if ([...r.players.values()].every((o) => o.ready)) {
+        r.chapter++;
+        if (r.chapter > 5) {
+          r.chapter = 1;
+          r.map++;
+        }
+        r.phase = 'placement';
+        r.wave = 0;
+        r.drops = [];
+        this.helpers(r);
+        for (const member of r.players.values()) {
+          member.ready = false;
+          member.typed = '';
+          member.target = 0;
+          if (!validCell(r.map, member.cell)) member.cell = -1;
+        }
+      }
       this.publish(r);
       return;
     }
@@ -169,7 +205,24 @@ class TowerDefense {
       m.target = 0;
       return;
     }
-    if (d.action === 'key' && r.phase === 'wave') this.key(r, m, d, now);
+    if (d.action === 'key' && ['wave', 'break', 'shop', 'placement'].includes(r.phase))
+      this.key(r, m, d, now);
+  }
+  helpers(r) {
+    const occupied = new Set([...r.players.values()].map((m) => m.cell));
+    const cells = Array.from({ length: 84 }, (_, i) => i).filter(
+      (c) => validCell(r.map, c) && !occupied.has(c),
+    );
+    cells.sort((a, b) => distance(cellAt(a), [590, 285]) - distance(cellAt(b), [590, 285]));
+    r.helpers = cells.slice(0, r.upgrades.support).map((cell, i) => ({ id: i, cell, cooldown: 0 }));
+  }
+  drop(r, e) {
+    // Bound traffic/memory if the team deliberately ignores loot.
+    if (r.drops.length >= 32) {
+      r.drops[0].value += e.boss ? 20 : 3;
+      return;
+    }
+    r.drops.push({ id: ++r.nextDrop, x: e.x, y: e.y, word: 'COIN', value: e.boss ? 20 : 3 });
   }
   wave(r) {
     r.phase = 'wave';
@@ -183,6 +236,28 @@ class TowerDefense {
       m.target = 0;
     }
     r.bossPending = r.wave === 5;
+  }
+  nextCount(r) {
+    let wave = r.phase === 'placement' ? 1 : r.wave + 1;
+    let chapter = r.chapter,
+      map = r.map;
+    if (wave > 5) {
+      wave = 1;
+      chapter++;
+    }
+    if (chapter > 5) {
+      chapter = 1;
+      map++;
+    }
+    if (map > 2) return 0;
+    return (
+      5 +
+      Math.floor((chapter - 1) / 2) +
+      map * 2 +
+      Math.ceil(r.players.size * 1.5) +
+      wave +
+      (wave === 5 ? 1 : 0)
+    );
   }
   word(r) {
     const tier = Math.min(2, r.map + (r.chapter >= 4 ? 1 : 0));
@@ -227,8 +302,40 @@ class TowerDefense {
     if (m.inputBudget < 1) return;
     m.inputBudget--;
     m.lastKey = now;
+    if (d.target < 0) {
+      const drop = r.drops.find((c) => c.id === -d.target);
+      if (!drop) {
+        m.typed = '';
+        m.target = 0;
+        return;
+      }
+      if (m.target !== d.target) {
+        m.target = d.target;
+        m.typed = '';
+      }
+      require('./typing_stats').tap(m, d.key === 'COIN'[m.typed.length]);
+      if (d.key !== 'COIN'[m.typed.length]) {
+        m.typed = '';
+        return;
+      }
+      m.typed += d.key;
+      if (m.typed === 'COIN') {
+        require('./typing_stats').word(m);
+        r.gold += drop.value;
+        r.drops = r.drops.filter((c) => c !== drop);
+        m.typed = '';
+        m.target = 0;
+      }
+      return;
+    }
+    if (r.phase !== 'wave') return;
     const e = r.enemies.find((e) => e.id === d.target);
-    if (!e || m.cell < 0 || distance(cellAt(m.cell), [e.x, e.y]) > RULES.range) {
+    if (e && r.shots.some((s) => s.target === e.id)) {
+      m.typed = '';
+      m.target = 0;
+      return;
+    }
+    if (!e || m.cell < 0 || distance(cellAt(m.cell), [e.x, e.y]) > Progress.range(r)) {
       m.typed = '';
       m.target = 0;
       return;
@@ -255,7 +362,8 @@ class TowerDefense {
         target: e.id,
         from: at,
         to: [e.x, e.y],
-        time: 0.24,
+        time: 0.36,
+        duration: 0.36,
       });
     }
   }
@@ -272,6 +380,30 @@ class TowerDefense {
         continue;
       }
       if (r.phase === 'wave') {
+        for (const helper of r.helpers) {
+          helper.cooldown -= dt;
+          if (helper.cooldown > 0) continue;
+          const at = cellAt(helper.cell);
+          const target = r.enemies
+            .filter(
+              (e) =>
+                distance(at, [e.x, e.y]) <= 190 &&
+                !r.shots.some((s) => s.target === e.id) &&
+                ![...r.players.values()].some((m) => m.target === e.id && m.typed),
+            )
+            .sort((a, b) => b.progress - a.progress)[0];
+          if (!target) continue;
+          helper.cooldown = 3.2;
+          r.shots.push({
+            id: crypto.randomUUID(),
+            owner: 'helper',
+            target: target.id,
+            from: at,
+            to: [target.x, target.y],
+            time: 0.36,
+            duration: 0.36,
+          });
+        }
         r.spawn -= dt;
         if (r.remaining > 0 && r.spawn <= 0 && r.enemies.length < 16) {
           if (this.spawn(r)) {
@@ -290,8 +422,20 @@ class TowerDefense {
             const e = r.enemies.find((e) => e.id === s.target);
             if (e) {
               e.hp--;
-              if (e.hp <= 0) r.enemies = r.enemies.filter((o) => o !== e);
-              else {
+              r.events.push({
+                id: s.id,
+                enemy: e.id,
+                boss: e.boss,
+                variant: e.id % 3,
+                x: e.x,
+                y: e.y,
+                kind: e.hp <= 0 ? 'defeat' : 'hit',
+                time: 0.65,
+              });
+              if (e.hp <= 0) {
+                this.drop(r, e);
+                r.enemies = r.enemies.filter((o) => o !== e);
+              } else {
                 e.word = this.word(r) || e.word;
                 for (const m of r.players.values())
                   if (m.target === e.id) {
@@ -330,20 +474,17 @@ class TowerDefense {
             r.phase = 'victory';
             this.reward(r);
           } else {
-            r.chapter++;
-            if (r.chapter > 5) {
-              r.chapter = 1;
-              r.map++;
-            }
-            r.phase = 'placement';
-            r.wave = 0;
+            r.phase = 'shop';
             for (const m of r.players.values()) {
               m.ready = false;
-              if (!validCell(r.map, m.cell)) m.cell = -1;
+              m.typed = '';
+              m.target = 0;
             }
           }
         }
       }
+      for (const event of r.events) event.time -= dt;
+      r.events = r.events.filter((event) => event.time > 0).slice(-32);
     }
     if (now - this.broadcastAt >= 100) {
       this.broadcastAt = now;
@@ -370,9 +511,22 @@ class TowerDefense {
       chapter: r.chapter,
       wave: r.wave,
       hp: r.hp,
+      maxHp: Progress.maxHp(r),
+      range: Progress.range(r),
+      gold: r.gold,
+      upgrades: { ...r.upgrades },
+      offers: Progress.offers(r),
+      drops: r.drops.map((c) => ({ ...c })),
+      helpers: r.helpers.map((h) => ({ ...h })),
+      events: r.events.map((e) => ({ ...e })),
+      nextWaveCount: this.nextCount(r),
       remaining: r.remaining + (r.bossPending ? 1 : 0),
       wait: r.wait,
-      enemies: r.enemies.map((e) => ({ ...e })),
+      enemies: r.enemies.map((e) => ({
+        ...e,
+        speed: e.boss ? 24 : 31 + r.map * 3 + r.chapter * 1.2 + r.wave * 1.1,
+        incoming: r.shots.some((s) => s.target === e.id),
+      })),
       shots: r.shots.map((s) => ({ ...s })),
       players: [...r.players.values()].map((m) => ({
         id: m.p.id,
