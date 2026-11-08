@@ -2,6 +2,7 @@
 const crypto = require('node:crypto'),
   RULES = require('./battle_royale.json');
 const CLASSES = ['Banker', 'Vampire', 'Speedster', 'Politician'];
+const Features = require('./battle_royale_features');
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function geometry(index) {
@@ -163,6 +164,18 @@ class BattleRoyale {
     const match = this.matches.get(party.match),
       m = match?.actors.get(p.id);
     if (!match || !m || m.left) return;
+    if (d.action === 'chat') {
+      Features.chat(match, m, d, now);
+      return;
+    }
+    if (d.action === 'spectate' && m.status === 'dead') {
+      const living = [...match.actors.values()].filter((a) => a.status !== 'dead' && !a.left);
+      const chosen = living.find((a) => a.id === d.target);
+      m.spectating = true;
+      m.spectateId = (chosen || living.find((a) => a.team === m.team) || living[0])?.id;
+      this.snapshot(p);
+      return;
+    }
     if (d.action === 'jump' && match.phase === 'bus' && m.status === 'bus') {
       this.jump(match, m);
       return;
@@ -219,8 +232,12 @@ class BattleRoyale {
             p[k] || 'none',
           ]),
         );
-    return {
+    const actor = {
       ...gear,
+      // Outside equipment never grants a competitive starting advantage.
+      outfit: ['suit', 'gothic_coat', 'hoodie', 'politician_suit'][CLASSES.indexOf(p.class)],
+      weapon: 'none',
+      shoes: 'none',
       id: p.id,
       name: p.name,
       class: p.class,
@@ -257,6 +274,8 @@ class BattleRoyale {
       rank: 0,
       left: false,
     };
+    actor.hp = Features.stats(actor).maxHp;
+    return actor;
   }
   launch(parties, mode) {
     const now = this.now(),
@@ -268,6 +287,11 @@ class BattleRoyale {
       actors: new Map(),
       loot: [],
       phase: 'bus',
+      chat: [],
+      chatId: 0,
+      bombs: [],
+      hazard: null,
+      nextHazard: now + RULES.busSeconds * 1000 + 15000,
       start: now,
       battleAt: now + RULES.busSeconds * 1000,
       zone: {
@@ -364,7 +388,13 @@ class BattleRoyale {
     // Stratified route positions survive a delayed tick; bots cannot pile onto the final stop.
     const x = m.npc ? 100 + (m.dropAt / RULES.busSeconds) * (RULES.width - 200) : r.bus.x;
     const y = m.npc ? r.bus.y + m.dropLane * RULES.height * 0.32 : r.bus.y;
-    const at = this.free(r.map, x + (this.random() - 0.5) * 70, y);
+    const angle = this.random() * Math.PI * 2;
+    const at = this.free(r.map, x + Math.cos(angle) * 210, y + Math.sin(angle) * 210);
+    m.jumpFrom = { x, y };
+    m.jumpTo = at;
+    m.jumpedAt = this.now();
+    m.rollUntil = this.now() + 650;
+    m.safeUntil = this.now() + (2 + RULES.landingShieldSeconds) * 1000;
     m.x = at.x;
     m.y = at.y;
     m.status = 'falling';
@@ -374,11 +404,12 @@ class BattleRoyale {
   }
   move(r, m, dt) {
     if (!['alive', 'down', 'falling'].includes(m.status)) return;
+    if (m.rollUntil > this.now()) return;
     if (this.now() - m.moveAt > 400) {
       m.dx = 0;
       m.dy = 0;
     }
-    const speed = m.status === 'down' ? RULES.crawlSpeed : RULES.speed + (m.boots ? 25 : 0);
+    const speed = m.status === 'down' ? RULES.crawlSpeed : Features.stats(m).speed;
     const x = m.x + m.dx * speed * dt,
       y = m.y + m.dy * speed * dt;
     if (walkable(r.map, x, m.y)) m.x = x;
@@ -406,7 +437,7 @@ class BattleRoyale {
       }
       if (
         other.team === m.team ||
-        dist(m, other) > RULES.range ||
+        dist(m, other) > Features.stats(m).range ||
         this.now() < (other.safeUntil || 0) ||
         this.now() < (m.safeUntil || 0)
       )
@@ -414,7 +445,12 @@ class BattleRoyale {
       return { kind: 'attack', object: other, word: other.word };
     }
     const loot = r.loot.find((l) => l.id === id);
-    if (loot && dist(m, loot) <= RULES.lootRange && sight(r.map, m, loot))
+    if (
+      loot &&
+      Features.useful(m, loot) &&
+      dist(m, loot) <= RULES.lootRange &&
+      sight(r.map, m, loot)
+    )
       return { kind: 'loot', object: loot, word: loot.word };
     return null;
   }
@@ -447,6 +483,8 @@ class BattleRoyale {
       m.target = signature;
       m.typed = '';
     }
+    m.castTarget = t.kind === 'attack' ? t.object.id : '';
+    m.castWordLength = t.word.length;
     require('./typing_stats').tap(m, d.key === t.word[m.typed.length]);
     if (d.key !== t.word[m.typed.length]) {
       m.typed = '';
@@ -463,12 +501,23 @@ class BattleRoyale {
   complete(r, m, t) {
     const target = t.object;
     if (t.kind === 'attack') {
-      const damage = RULES.baseDamage + m.power * 10;
+      const damage = Features.stats(m).attack;
+      const before = target.hp + target.shield;
       this.hurt(r, target, damage, m);
+      const dealt = Math.max(0, before - target.hp - target.shield);
+      const oldHp = m.hp;
+      if (dealt > 0) m.hp = Math.min(Features.stats(m).maxHp, m.hp + Features.stats(m).siphon);
+      m.attackTarget = target.id;
+      m.attackUntil = this.now() + 650;
+      target.hitUntil = this.now() + 400;
       target.wordIndex = (target.wordIndex + 7) % RULES.words.length;
       target.word = RULES.words[target.wordIndex];
       r.events.push({
         kind: 'shot',
+        source: m.id,
+        target: target.id,
+        amount: Math.round(dealt),
+        healed: Math.round(m.hp - oldHp),
         x: m.x,
         y: m.y,
         tx: target.x,
@@ -477,16 +526,33 @@ class BattleRoyale {
         id: crypto.randomUUID(),
       });
     } else if (t.kind === 'loot') {
+      const oldHp = m.hp,
+        oldShield = m.shield,
+        oldStats = Features.stats(m);
       if (target.kind === 'power') m.power = Math.min(RULES.maxPower, m.power + 1);
       if (target.kind === 'shield') m.shield = Math.min(75, m.shield + 40);
-      if (target.kind === 'heal') m.hp = Math.min(100, m.hp + 40);
+      if (target.kind === 'heal') m.hp = Math.min(Features.stats(m).maxHp, m.hp + 40);
       if (target.kind === 'boots') {
         m.boots = true;
         m.shoes = 'boots';
       }
       if (target.kind === 'weapon') m.weapon = target.item;
       if (target.kind === 'outfit') m.outfit = target.item;
-      r.events.push({ kind: 'pickup', x: m.x, y: m.y, at: this.now(), id: crypto.randomUUID() });
+      const newStats = Features.stats(m);
+      if (newStats.maxHp !== oldStats.maxHp)
+        m.hp = clamp(m.hp + newStats.maxHp - oldStats.maxHp, 1, newStats.maxHp);
+      r.events.push({
+        kind: 'pickup',
+        actor: m.id,
+        word: target.word,
+        lootKind: target.kind,
+        hp: Math.round(m.hp - oldHp),
+        shield: Math.round(m.shield - oldShield),
+        x: m.x,
+        y: m.y,
+        at: this.now(),
+        id: crypto.randomUUID(),
+      });
       m.pickups++;
       r.loot = r.loot.filter((l) => l !== target);
     } else if (t.kind === 'REVIVE') {
@@ -506,12 +572,13 @@ class BattleRoyale {
       });
     } else if (t.kind === 'KILL') this.eliminate(r, target, m);
   }
-  hurt(r, target, amount, attacker = null) {
+  hurt(r, target, amount, attacker = null, cause = 'The storm') {
     if (!['alive', 'down'].includes(target.status) || this.now() < (target.safeUntil || 0)) return;
     if (attacker && target.team === attacker.team) return;
+    amount *= 1 - Features.stats(target).armor / 100;
     if (target.status === 'down') {
       target.bleed -= amount * 0.25;
-      if (target.bleed <= 0) this.eliminate(r, target, attacker);
+      if (target.bleed <= 0) this.eliminate(r, target, attacker, cause);
       return;
     }
     if (attacker) attacker.damage += Math.min(amount, target.hp + target.shield);
@@ -525,9 +592,10 @@ class BattleRoyale {
       target.target = '';
       target.typed = '';
       target.downedBy = attacker?.id || null;
+      target.downedCause = cause;
     }
   }
-  eliminate(r, m, attacker = null) {
+  eliminate(r, m, attacker = null, cause = null) {
     if (m.status === 'dead') return;
     m.status = 'dead';
     m.hp = 0;
@@ -536,6 +604,9 @@ class BattleRoyale {
     m.target = '';
     m.typed = '';
     const killer = attacker || r.actors.get(m.downedBy);
+    m.eliminatedAt = this.now();
+    m.killedBy = killer?.name || cause || m.downedCause || 'The storm';
+    m.spectating = false;
     if (killer && killer.team !== m.team) killer.kills++;
     if (r.loot.length < 600)
       for (let i = 0; i < 2; i++) {
@@ -677,10 +748,60 @@ class BattleRoyale {
     z.fromY = z.y;
     z.fromR = z.r;
     z.toR = RULES.zoneRadii[Math.min(z.stage + 1, RULES.zoneRadii.length - 1)];
-    const drift = (z.r - z.toR) * 0.25,
+    const drift = (z.r - z.toR) * (0.35 + this.random() * 0.6),
       angle = this.random() * Math.PI * 2;
     z.toX = clamp(z.x + Math.cos(angle) * drift, 350, RULES.width - 350);
     z.toY = clamp(z.y + Math.sin(angle) * drift, 350, RULES.height - 350);
+    const at = this.free(r.map, z.toX, z.toY);
+    if (dist(at, z) <= Math.max(0, z.r - z.toR)) {
+      z.toX = at.x;
+      z.toY = at.y;
+    }
+  }
+  bombard(r, now) {
+    const cfg = RULES.bombardment;
+    if (!cfg || r.phase !== 'battle') return;
+    r.bombs ||= [];
+    if (now >= (r.nextHazard || Infinity) && r.zone.r > 250) {
+      const angle = this.random() * Math.PI * 2,
+        offset = Math.min(1800, r.zone.r * 0.65) * this.random();
+      const at = this.free(
+        r.map,
+        r.zone.x + Math.cos(angle) * offset,
+        r.zone.y + Math.sin(angle) * offset,
+      );
+      r.hazard = {
+        id: crypto.randomUUID(),
+        ...at,
+        radius: cfg.radius,
+        warningUntil: now + cfg.warning * 1000,
+        end: now + (cfg.warning + cfg.duration) * 1000,
+        next: now + cfg.warning * 1000,
+      };
+      r.nextHazard = now + cfg.interval * 1000;
+    }
+    const h = r.hazard;
+    if (h && now >= h.warningUntil && now < h.end - 650 && now >= h.next) {
+      const angle = this.random() * Math.PI * 2,
+        offset = this.random() * h.radius * 0.8;
+      r.bombs.push({
+        id: crypto.randomUUID(),
+        x: h.x + Math.cos(angle) * offset,
+        y: h.y + Math.sin(angle) * offset,
+        impactAt: now + 650,
+        radius: cfg.blastRadius,
+      });
+      h.next = now + 550;
+    }
+    for (const bomb of r.bombs)
+      if (now >= bomb.impactAt) {
+        for (const actor of r.actors.values())
+          if (dist(actor, bomb) <= bomb.radius)
+            this.hurt(r, actor, cfg.damage, null, 'Bombardment');
+        r.events.push({ kind: 'bomb', ...bomb, at: now });
+      }
+    r.bombs = r.bombs.filter((b) => now < b.impactAt).slice(-8);
+    if (h && now > h.end) r.hazard = null;
   }
   tick() {
     require('./minigame_reconnect').expire(this);
@@ -747,7 +868,8 @@ class BattleRoyale {
         if (now >= r.battleAt && ['alive', 'down'].includes(m.status) && dist(m, z) > z.r)
           this.hurt(r, m, (4 + z.stage * 2) * dt);
       }
-      r.events = r.events.filter((e) => now - e.at < 550).slice(-18);
+      this.bombard(r, now);
+      r.events = r.events.filter((e) => now - e.at < 1200).slice(-48);
       const living = [...r.actors.values()].filter((m) => m.status !== 'dead'),
         teams = new Set(living.map((m) => m.team));
       if (
@@ -788,42 +910,57 @@ class BattleRoyale {
     this.publish(r);
   }
   publicActor(m) {
-    return Object.fromEntries(
-      [
-        'id',
-        'name',
-        'class',
-        'npc',
-        'team',
-        'x',
-        'y',
-        'hp',
-        'shield',
-        'power',
-        'boots',
-        'status',
-        'word',
-        'bleed',
-        'fall',
-        'outfit',
-        'hat',
-        'face',
-        'shoes',
-        'accessory',
-        'weapon',
-        'skin',
-        'kills',
-        'rank',
-        'dx',
-        'dy',
-        'safeUntil',
-      ].map((k) => [k, m[k]]),
-    );
+    return {
+      ...Features.stats(m),
+      ...Object.fromEntries(
+        [
+          'id',
+          'name',
+          'class',
+          'npc',
+          'team',
+          'x',
+          'y',
+          'hp',
+          'shield',
+          'power',
+          'boots',
+          'status',
+          'word',
+          'bleed',
+          'fall',
+          'outfit',
+          'hat',
+          'face',
+          'shoes',
+          'accessory',
+          'weapon',
+          'skin',
+          'kills',
+          'rank',
+          'dx',
+          'dy',
+          'safeUntil',
+          'jumpFrom',
+          'jumpTo',
+          'jumpedAt',
+          'rollUntil',
+          'eliminatedAt',
+          'killedBy',
+          'attackUntil',
+          'attackTarget',
+          'hitUntil',
+        ].map((k) => [k, m[k]]),
+      ),
+      castTarget: m.typed && this.now() - m.lastKey < 1200 ? m.castTarget : '',
+      castProgress: m.typed ? m.typed.length / Math.max(1, m.castWordLength || 1) : 0,
+    };
   }
   view(r, m) {
     let camera = m;
-    if (m.status === 'dead') {
+    if (m.status === 'dead' && m.spectating) {
       camera =
+        [...r.actors.values()].find((a) => a.id === m.spectateId && a.status !== 'dead') ||
         [...r.actors.values()].find((a) => a.team === m.team && a.status !== 'dead') ||
         [...r.actors.values()].find((a) => a.status === 'alive') ||
         m;
@@ -866,6 +1003,27 @@ class BattleRoyale {
       camera: { id: camera.id, x: camera.x, y: camera.y },
       loot: r.loot.filter((l) => dist(l, camera) < RULES.sight && sight(r.map, camera, l)),
       events: r.events.filter((e) => Math.hypot(e.x - camera.x, e.y - camera.y) < RULES.sight),
+      hazard: r.hazard,
+      bombs: r.bombs || [],
+      chat: (r.chat || [])
+        .filter((c) =>
+          c.scope === 'spectators'
+            ? m.status === 'dead'
+            : c.scope === 'team'
+              ? c.team === m.team
+              : true,
+        )
+        .slice(-15),
+      spectators:
+        m.status === 'dead'
+          ? [...r.actors.values()]
+              .filter((a) => a.status !== 'dead')
+              .map((a) => ({ id: a.id, name: a.name, class: a.class }))
+          : [],
+      podium:
+        r.phase === 'finished'
+          ? Features.podium(r).map((a, i) => ({ ...this.publicActor(a), placement: i + 1 }))
+          : [],
       alive: [...r.actors.values()].filter((a) => a.status !== 'dead').length,
       teams: new Set([...r.actors.values()].filter((a) => a.status !== 'dead').map((a) => a.team))
         .size,

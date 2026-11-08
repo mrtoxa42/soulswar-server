@@ -1,5 +1,5 @@
 {
- "version": 2,
+ "version": 3,
  "width": 9600,
  "height": 7200,
  "capacity": 30,
@@ -235,5 +235,38 @@
   "tokens": 20,
   "badge": "Soul Survivor"
  },
- "landingShieldSeconds": 10
+ "landingShieldSeconds": 10,
+ "equipment": {
+  "suit": {
+   "health": 20,
+   "armor": 6
+  },
+  "gothic_coat": {
+   "health": 10,
+   "armor": 14
+  },
+  "hoodie": {
+   "speed": 20
+  },
+  "politician_suit": {
+   "health": 10,
+   "attack": 3
+  },
+  "megafone": {
+   "attack": 8,
+   "range": 40
+  },
+  "blood_chalice": {
+   "attack": 4,
+   "siphon": 4
+  }
+ },
+ "bombardment": {
+  "warning": 5,
+  "duration": 8,
+  "interval": 35,
+  "radius": 300,
+  "blastRadius": 85,
+  "damage": 22
+ }
 }
