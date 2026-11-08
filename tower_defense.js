@@ -150,7 +150,22 @@ class TowerDefense {
       this.publish(r);
       return;
     }
-    if (d.action === 'place' && r.phase === 'placement') {
+    if (d.action === 'place_helper' && ['shop', 'placement'].includes(r.phase)) {
+      const helper = r.helpers.find((h) => h.id === d.helper);
+      if (
+        !helper ||
+        helper.cell !== d.from ||
+        !validCell(r.map, d.cell) ||
+        [...r.players.values()].some((o) => o.cell === d.cell) ||
+        r.helpers.some((h) => h !== helper && h.cell === d.cell)
+      )
+        return this.error(p, 'choose_an_empty_build_grid');
+      helper.cell = d.cell;
+      for (const member of r.players.values()) member.ready = false;
+      this.publish(r);
+      return;
+    }
+    if (d.action === 'place' && ['shop', 'placement'].includes(r.phase)) {
       if (
         !validCell(r.map, d.cell) ||
         [...r.players.values()].some((o) => o !== m && o.cell === d.cell) ||
@@ -158,7 +173,7 @@ class TowerDefense {
       )
         return this.error(p, 'choose_an_empty_build_grid');
       m.cell = d.cell;
-      m.ready = false;
+      for (const member of r.players.values()) member.ready = false;
       this.publish(r);
       return;
     }
@@ -192,6 +207,7 @@ class TowerDefense {
     }
     if (d.action === 'ready' && r.phase === 'placement') {
       if (!validCell(r.map, m.cell)) return this.error(p, 'place_your_tower_first');
+      if (r.helpers.some((h) => h.cell < 0)) return this.error(p, 'place_all_helper_towers_first');
       m.ready = true;
       if ([...r.players.values()].every((o) => o.ready)) {
         r.wave = 1;
@@ -209,12 +225,11 @@ class TowerDefense {
       this.key(r, m, d, now);
   }
   helpers(r) {
-    const occupied = new Set([...r.players.values()].map((m) => m.cell));
-    const cells = Array.from({ length: 84 }, (_, i) => i).filter(
-      (c) => validCell(r.map, c) && !occupied.has(c),
-    );
-    cells.sort((a, b) => distance(cellAt(a), [590, 285]) - distance(cellAt(b), [590, 285]));
-    r.helpers = cells.slice(0, r.upgrades.support).map((cell, i) => ({ id: i, cell, cooldown: 0 }));
+    // Purchasing adds inventory; only an explicit placement assigns a cell.
+    while (r.helpers.length < r.upgrades.support)
+      r.helpers.push({ id: r.helpers.length, cell: -1, cooldown: 0 });
+    for (const helper of r.helpers)
+      if (helper.cell >= 0 && !validCell(r.map, helper.cell)) helper.cell = -1;
   }
   drop(r, e) {
     // Bound traffic/memory if the team deliberately ignores loot.
@@ -381,6 +396,7 @@ class TowerDefense {
       }
       if (r.phase === 'wave') {
         for (const helper of r.helpers) {
+          if (helper.cell < 0) continue;
           helper.cooldown -= dt;
           if (helper.cooldown > 0) continue;
           const at = cellAt(helper.cell);
