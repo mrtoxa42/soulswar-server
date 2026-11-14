@@ -164,6 +164,18 @@ class BattleRoyale {
     const match = this.matches.get(party.match),
       m = match?.actors.get(p.id);
     if (!match || !m || m.left) return;
+    if (d.action === 'emote') {
+      if (
+        require('./social_emotes').start(
+          m,
+          d.id,
+          now,
+          m.status === 'alive' && Math.hypot(m.dx || 0, m.dy || 0) < 0.01 && !m.typed,
+        )
+      )
+        this.publish(match);
+      return;
+    }
     if (d.action === 'chat') {
       Features.chat(match, m, d, now);
       return;
@@ -911,6 +923,11 @@ class BattleRoyale {
   }
   publicActor(m) {
     return {
+      ...require('./social_emotes').snapshot(
+        m,
+        this.now(),
+        m.status === 'alive' && Math.hypot(m.dx || 0, m.dy || 0) < 0.01 && !m.typed,
+      ),
       ...Features.stats(m),
       ...Object.fromEntries(
         [

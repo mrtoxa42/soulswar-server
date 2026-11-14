@@ -588,6 +588,14 @@ function publicPlayer(p) {
     'info_revision',
   ])
     result[key] = p[key];
+  Object.assign(
+    result,
+    require('./social_emotes').snapshot(
+      p,
+      Date.now(),
+      !p.dead && Math.hypot(p.vx || 0, p.vy || 0) < 1 && !String(p.anim || '').startsWith('mount:'),
+    ),
+  );
   result.role = p.role || '';
   return result;
 }
@@ -639,6 +647,16 @@ function tickRoom(room) {
       staleIds.push(id);
     } else {
       stateUpdate.push({
+        ...require('./social_emotes').snapshot(
+          player,
+          now,
+          !player.dead &&
+            Math.hypot(player.vx || 0, player.vy || 0) < 1 &&
+            !String(player.anim || '').startsWith('mount:') &&
+            !cityRaids.active(room, player) &&
+            !typingEvents.active(room, player) &&
+            ![...room.duels.values()].some((d) => d.live && [d.first, d.second].includes(id)),
+        ),
         id: id,
         x: player.x,
         y: player.y,
@@ -966,6 +984,21 @@ wss.on('connection', (ws, req) => {
               ),
           );
           presence.policy(p, data);
+        } else if (data.type === 'emote') {
+          require('./social_emotes').start(
+            p,
+            data.id,
+            now,
+            p.zone === 'city' &&
+              !p.dead &&
+              Math.hypot(p.vx || 0, p.vy || 0) < 1 &&
+              !String(p.anim || '').startsWith('mount:') &&
+              !cityRaids.active(playerRoom, p) &&
+              !typingEvents.active(playerRoom, p) &&
+              ![...playerRoom.duels.values()].some(
+                (d) => d.live && [d.first, d.second].includes(playerId),
+              ),
+          );
         } else if (data.type === 'pos') {
           if (!Number.isFinite(data.x) || !Number.isFinite(data.y)) return;
           presence.tick(

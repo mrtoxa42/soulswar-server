@@ -1,0 +1,9 @@
+[
+  { "id": "wave", "label": "WAVE", "seconds": 2.2 },
+  { "id": "bow", "label": "BOW", "seconds": 1.8 },
+  { "id": "clap", "label": "CLAP", "seconds": 2.4 },
+  { "id": "dance", "label": "DANCE", "seconds": 4.8 },
+  { "id": "sit", "label": "SIT", "seconds": 0 },
+  { "id": "lie", "label": "LIE DOWN", "seconds": 0 },
+  { "id": "beg", "label": "PLEASE DON'T ATTACK", "seconds": 0 }
+]
