@@ -13,6 +13,7 @@
       "hats": [
         "none",
         "top_hat",
+        "first_day_banker_hats",
         "bowler_hat",
         "fedora_gold",
         "banker_1_crown",
@@ -23,6 +24,7 @@
       "faces": [
         "none",
         "monocle",
+        "first_day_banker_faces",
         "gold_glasses",
         "cigar",
         "banker_1_visor",
@@ -36,6 +38,7 @@
         "banker_office_cardigan",
         "banker_ledger_knit",
         "banker_thrift_blazer",
+        "first_day_banker_outfits",
         "pinstripe_suit",
         "tuxedo",
         "parking_banker_jacket",
@@ -46,6 +49,7 @@
       "shoes": [
         "none",
         "oxfords",
+        "first_day_banker_shoes",
         "loafers_gold",
         "banker_1_boots",
         "banker_2_boots",
@@ -55,6 +59,7 @@
       "accessories": [
         "none",
         "banker_vault_pendant",
+        "first_day_banker_accessories",
         "banker_interest_pin",
         "banker_cashmere_scarf",
         "inkbound_medal",
@@ -93,6 +98,7 @@
       "hats": [
         "none",
         "vamp_hood",
+        "first_day_vampire_hats",
         "aristocrat_crown",
         "bat_mask",
         "vampire_1_crown",
@@ -103,6 +109,7 @@
       "faces": [
         "none",
         "fangs",
+        "first_day_vampire_faces",
         "crimson_mask",
         "red_eyes",
         "vampire_1_visor",
@@ -116,6 +123,7 @@
         "vampire_night_shirt",
         "vampire_bat_knit",
         "vampire_dusk_waistcoat",
+        "first_day_vampire_outfits",
         "vamp_velvet",
         "victorian_vest",
         "parking_vampire_jacket",
@@ -126,6 +134,7 @@
       "shoes": [
         "none",
         "boots",
+        "first_day_vampire_shoes",
         "pointed_shoes",
         "vampire_1_boots",
         "vampire_2_boots",
@@ -135,6 +144,7 @@
       "accessories": [
         "none",
         "cape",
+        "first_day_vampire_accessories",
         "bat_perch",
         "vampire_2_sigil",
         "inkbound_medal",
@@ -169,6 +179,7 @@
       "hats": [
         "none",
         "cap",
+        "first_day_speedster_hats",
         "beanie",
         "skate_helmet",
         "sport_visor",
@@ -180,6 +191,7 @@
       "faces": [
         "none",
         "shades",
+        "first_day_speedster_faces",
         "goggles",
         "bubblegum",
         "speedster_1_visor",
@@ -193,6 +205,7 @@
         "speedster_runner_tee",
         "speedster_zip_vest",
         "speedster_campus_jacket",
+        "first_day_speedster_outfits",
         "tracksuit",
         "skater_tee",
         "parking_speedster_jacket",
@@ -203,6 +216,7 @@
       "shoes": [
         "none",
         "sneakers",
+        "first_day_speedster_shoes",
         "turbo_kicks",
         "speedster_1_boots",
         "speedster_2_boots",
@@ -212,6 +226,7 @@
       "accessories": [
         "none",
         "speedster_race_whistle",
+        "first_day_speedster_accessories",
         "speedster_neon_bandana",
         "speedster_sprint_medal",
         "backpack",
@@ -250,6 +265,7 @@
       "hats": [
         "none",
         "politician_hair",
+        "first_day_politician_hats",
         "campaign_cap",
         "fedora_pres",
         "politician_1_crown",
@@ -260,6 +276,7 @@
       "faces": [
         "none",
         "lapel_mic",
+        "first_day_politician_faces",
         "clean_glasses",
         "politician_smile",
         "politician_1_visor",
@@ -273,6 +290,7 @@
         "politician_canvass_polo",
         "politician_rolled_shirt",
         "politician_campaign_cardigan",
+        "first_day_politician_outfits",
         "press_blazer",
         "president_tux",
         "parking_politician_jacket",
@@ -283,6 +301,7 @@
       "shoes": [
         "none",
         "oxfords",
+        "first_day_politician_shoes",
         "wingtips",
         "politician_1_boots",
         "politician_2_boots",
@@ -292,6 +311,7 @@
       "accessories": [
         "none",
         "politician_campaign_button",
+        "first_day_politician_accessories",
         "politician_campaign_scarf",
         "politician_honor_medal",
         "rosette",
@@ -346,13 +366,15 @@
       "classes": [
         "Banker"
       ],
-      "min_level": 6,
+      "min_level": 1,
       "rarity": "rare",
       "stats": {
         "max_soul": 1.8,
         "defense": 0.0053,
         "bargain": 0.03
-      }
+      },
+      "price": 35,
+      "price_final": true
     },
     "fedora_gold": {
       "name": "Gold Ribbon Fedora",
@@ -387,12 +409,14 @@
       "classes": [
         "Vampire"
       ],
-      "min_level": 6,
+      "min_level": 1,
       "rarity": "rare",
       "stats": {
         "max_soul": 1.8,
         "defense": 0.0053
-      }
+      },
+      "price": 35,
+      "price_final": true
     },
     "bat_mask": {
       "name": "Nocturnal Bat Mask",
@@ -426,12 +450,14 @@
       "classes": [
         "Speedster"
       ],
-      "min_level": 6,
+      "min_level": 1,
       "rarity": "rare",
       "stats": {
         "max_soul": 1.8,
         "defense": 0.0053
-      }
+      },
+      "price": 35,
+      "price_final": true
     },
     "skate_helmet": {
       "name": "Pro Skate Helmet",
@@ -478,12 +504,14 @@
       "classes": [
         "Politician"
       ],
-      "min_level": 6,
+      "min_level": 1,
       "rarity": "rare",
       "stats": {
         "max_soul": 1.8,
         "defense": 0.0053
-      }
+      },
+      "price": 35,
+      "price_final": true
     },
     "fedora_pres": {
       "name": "Diplomat Fedora",
@@ -517,12 +545,14 @@
       "classes": [
         "Banker"
       ],
-      "min_level": 6,
+      "min_level": 1,
       "rarity": "rare",
       "stats": {
         "siphon": 0.0086,
         "bargain": 0.03
-      }
+      },
+      "price": 30,
+      "price_final": true
     },
     "cigar": {
       "name": "Havanna Cigar",
@@ -555,11 +585,13 @@
       "classes": [
         "Vampire"
       ],
-      "min_level": 6,
+      "min_level": 1,
       "rarity": "rare",
       "stats": {
         "siphon": 0.0086
-      }
+      },
+      "price": 30,
+      "price_final": true
     },
     "red_eyes": {
       "name": "Blood-Red Glare",
@@ -591,11 +623,13 @@
       "classes": [
         "Speedster"
       ],
-      "min_level": 6,
+      "min_level": 1,
       "rarity": "rare",
       "stats": {
         "siphon": 0.0086
-      }
+      },
+      "price": 30,
+      "price_final": true
     },
     "bubblegum": {
       "name": "Bubblegum Pop",
@@ -628,12 +662,14 @@
       "classes": [
         "Politician"
       ],
-      "min_level": 6,
+      "min_level": 1,
       "rarity": "rare",
       "stats": {
         "siphon": 0.0086,
         "bargain": 0.05
-      }
+      },
+      "price": 30,
+      "price_final": true
     },
     "politician_smile": {
       "name": "Winning Campaign Smile",
@@ -667,12 +703,14 @@
       "classes": [
         "Banker"
       ],
-      "min_level": 6,
+      "min_level": 1,
       "rarity": "rare",
       "stats": {
         "max_soul": 3.0,
         "defense": 0.0107
-      }
+      },
+      "price": 70,
+      "price_final": true
     },
     "tuxedo": {
       "name": "Billionaire Tuxedo",
@@ -707,13 +745,15 @@
       "classes": [
         "Vampire"
       ],
-      "min_level": 6,
+      "min_level": 1,
       "rarity": "rare",
       "stats": {
         "max_soul": 3.0,
         "defense": 0.0107,
         "siphon": 0.012
-      }
+      },
+      "price": 70,
+      "price_final": true
     },
     "victorian_vest": {
       "name": "Victorian Tailcoat",
@@ -748,12 +788,14 @@
       "classes": [
         "Speedster"
       ],
-      "min_level": 6,
+      "min_level": 1,
       "rarity": "rare",
       "stats": {
         "max_soul": 3.0,
         "defense": 0.0107
-      }
+      },
+      "price": 70,
+      "price_final": true
     },
     "skater_tee": {
       "name": "Graphic Skater Tee",
@@ -787,12 +829,14 @@
       "classes": [
         "Politician"
       ],
-      "min_level": 6,
+      "min_level": 1,
       "rarity": "rare",
       "stats": {
         "max_soul": 3.0,
         "defense": 0.0107
-      }
+      },
+      "price": 70,
+      "price_final": true
     },
     "president_tux": {
       "name": "State Banquet Tuxedo",
@@ -826,11 +870,13 @@
       "classes": [
         "Banker"
       ],
-      "min_level": 6,
+      "min_level": 1,
       "rarity": "rare",
       "stats": {
         "walk_speed": 0.035
-      }
+      },
+      "price": 40,
+      "price_final": true
     },
     "boots": {
       "name": "Victorian Buckle Boots",
@@ -850,11 +896,13 @@
       "classes": [
         "Vampire"
       ],
-      "min_level": 6,
+      "min_level": 1,
       "rarity": "rare",
       "stats": {
         "walk_speed": 0.035
-      }
+      },
+      "price": 40,
+      "price_final": true
     },
     "sneakers": {
       "name": "High-Top Skate Kicks",
@@ -874,11 +922,13 @@
       "classes": [
         "Speedster"
       ],
-      "min_level": 6,
+      "min_level": 1,
       "rarity": "rare",
       "stats": {
         "walk_speed": 0.035
-      }
+      },
+      "price": 40,
+      "price_final": true
     },
     "wingtips": {
       "name": "Presidential Wingtips",
@@ -886,11 +936,13 @@
       "classes": [
         "Politician"
       ],
-      "min_level": 6,
+      "min_level": 1,
       "rarity": "rare",
       "stats": {
         "walk_speed": 0.035
-      }
+      },
+      "price": 40,
+      "price_final": true
     },
     "briefcase": {
       "name": "Executive Briefcase",
@@ -4115,6 +4167,318 @@
       "art_slot": "vehicle",
       "flavor": "Prestige earned through typing. Small bonuses; your accuracy and speed decide the fight.",
       "speed_bonus": 440
+    },
+    "first_day_banker_hats": {
+      "name": "Ledger Club Cap",
+      "category": "hats",
+      "classes": [
+        "Banker"
+      ],
+      "min_level": 1,
+      "rarity": "normal",
+      "source": "shop",
+      "price": 15,
+      "price_final": true,
+      "stats": {},
+      "starter_set": "Ledger Club",
+      "texture_path": "res://assets/equipment-hd-v1/first-day/first_day_banker_hats.tres"
+    },
+    "first_day_banker_faces": {
+      "name": "Ledger Club Specs",
+      "category": "faces",
+      "classes": [
+        "Banker"
+      ],
+      "min_level": 1,
+      "rarity": "normal",
+      "source": "shop",
+      "price": 15,
+      "price_final": true,
+      "stats": {},
+      "starter_set": "Ledger Club",
+      "texture_path": "res://assets/equipment-hd-v1/first-day/first_day_banker_faces.tres"
+    },
+    "first_day_banker_outfits": {
+      "name": "Ledger Club Jacket",
+      "category": "outfits",
+      "classes": [
+        "Banker"
+      ],
+      "min_level": 1,
+      "rarity": "normal",
+      "source": "shop",
+      "price": 35,
+      "price_final": true,
+      "stats": {
+        "max_soul": 2,
+        "defense": 0.006
+      },
+      "starter_set": "Ledger Club",
+      "texture_path": "res://assets/equipment-hd-v1/first-day/first_day_banker_outfits.tres"
+    },
+    "first_day_banker_shoes": {
+      "name": "Ledger Club Shoes",
+      "category": "shoes",
+      "classes": [
+        "Banker"
+      ],
+      "min_level": 1,
+      "rarity": "normal",
+      "source": "shop",
+      "price": 20,
+      "price_final": true,
+      "stats": {},
+      "starter_set": "Ledger Club",
+      "texture_path": "res://assets/equipment-hd-v1/first-day/first_day_banker_shoes.tres"
+    },
+    "first_day_banker_accessories": {
+      "name": "Ledger Club Pin",
+      "category": "accessories",
+      "classes": [
+        "Banker"
+      ],
+      "min_level": 1,
+      "rarity": "normal",
+      "source": "shop",
+      "price": 15,
+      "price_final": true,
+      "stats": {},
+      "starter_set": "Ledger Club",
+      "texture_path": "res://assets/equipment-hd-v1/first-day/first_day_banker_accessories.tres"
+    },
+    "first_day_vampire_hats": {
+      "name": "Moonlit Reader Cap",
+      "category": "hats",
+      "classes": [
+        "Vampire"
+      ],
+      "min_level": 1,
+      "rarity": "normal",
+      "source": "shop",
+      "price": 15,
+      "price_final": true,
+      "stats": {},
+      "starter_set": "Moonlit Reader",
+      "texture_path": "res://assets/equipment-hd-v1/first-day/first_day_vampire_hats.tres"
+    },
+    "first_day_vampire_faces": {
+      "name": "Moonlit Reader Specs",
+      "category": "faces",
+      "classes": [
+        "Vampire"
+      ],
+      "min_level": 1,
+      "rarity": "normal",
+      "source": "shop",
+      "price": 15,
+      "price_final": true,
+      "stats": {},
+      "starter_set": "Moonlit Reader",
+      "texture_path": "res://assets/equipment-hd-v1/first-day/first_day_vampire_faces.tres"
+    },
+    "first_day_vampire_outfits": {
+      "name": "Moonlit Reader Jacket",
+      "category": "outfits",
+      "classes": [
+        "Vampire"
+      ],
+      "min_level": 1,
+      "rarity": "normal",
+      "source": "shop",
+      "price": 35,
+      "price_final": true,
+      "stats": {
+        "max_soul": 2,
+        "defense": 0.006
+      },
+      "starter_set": "Moonlit Reader",
+      "texture_path": "res://assets/equipment-hd-v1/first-day/first_day_vampire_outfits.tres"
+    },
+    "first_day_vampire_shoes": {
+      "name": "Moonlit Reader Shoes",
+      "category": "shoes",
+      "classes": [
+        "Vampire"
+      ],
+      "min_level": 1,
+      "rarity": "normal",
+      "source": "shop",
+      "price": 20,
+      "price_final": true,
+      "stats": {},
+      "starter_set": "Moonlit Reader",
+      "texture_path": "res://assets/equipment-hd-v1/first-day/first_day_vampire_shoes.tres"
+    },
+    "first_day_vampire_accessories": {
+      "name": "Moonlit Reader Pin",
+      "category": "accessories",
+      "classes": [
+        "Vampire"
+      ],
+      "min_level": 1,
+      "rarity": "normal",
+      "source": "shop",
+      "price": 15,
+      "price_final": true,
+      "stats": {},
+      "starter_set": "Moonlit Reader",
+      "texture_path": "res://assets/equipment-hd-v1/first-day/first_day_vampire_accessories.tres"
+    },
+    "first_day_speedster_hats": {
+      "name": "Morning Courier Cap",
+      "category": "hats",
+      "classes": [
+        "Speedster"
+      ],
+      "min_level": 1,
+      "rarity": "normal",
+      "source": "shop",
+      "price": 15,
+      "price_final": true,
+      "stats": {},
+      "starter_set": "Morning Courier",
+      "texture_path": "res://assets/equipment-hd-v1/first-day/first_day_speedster_hats.tres"
+    },
+    "first_day_speedster_faces": {
+      "name": "Morning Courier Specs",
+      "category": "faces",
+      "classes": [
+        "Speedster"
+      ],
+      "min_level": 1,
+      "rarity": "normal",
+      "source": "shop",
+      "price": 15,
+      "price_final": true,
+      "stats": {},
+      "starter_set": "Morning Courier",
+      "texture_path": "res://assets/equipment-hd-v1/first-day/first_day_speedster_faces.tres"
+    },
+    "first_day_speedster_outfits": {
+      "name": "Morning Courier Jacket",
+      "category": "outfits",
+      "classes": [
+        "Speedster"
+      ],
+      "min_level": 1,
+      "rarity": "normal",
+      "source": "shop",
+      "price": 35,
+      "price_final": true,
+      "stats": {
+        "max_soul": 2,
+        "defense": 0.006
+      },
+      "starter_set": "Morning Courier",
+      "texture_path": "res://assets/equipment-hd-v1/first-day/first_day_speedster_outfits.tres"
+    },
+    "first_day_speedster_shoes": {
+      "name": "Morning Courier Shoes",
+      "category": "shoes",
+      "classes": [
+        "Speedster"
+      ],
+      "min_level": 1,
+      "rarity": "normal",
+      "source": "shop",
+      "price": 20,
+      "price_final": true,
+      "stats": {},
+      "starter_set": "Morning Courier",
+      "texture_path": "res://assets/equipment-hd-v1/first-day/first_day_speedster_shoes.tres"
+    },
+    "first_day_speedster_accessories": {
+      "name": "Morning Courier Pin",
+      "category": "accessories",
+      "classes": [
+        "Speedster"
+      ],
+      "min_level": 1,
+      "rarity": "normal",
+      "source": "shop",
+      "price": 15,
+      "price_final": true,
+      "stats": {},
+      "starter_set": "Morning Courier",
+      "texture_path": "res://assets/equipment-hd-v1/first-day/first_day_speedster_accessories.tres"
+    },
+    "first_day_politician_hats": {
+      "name": "Town Volunteer Cap",
+      "category": "hats",
+      "classes": [
+        "Politician"
+      ],
+      "min_level": 1,
+      "rarity": "normal",
+      "source": "shop",
+      "price": 15,
+      "price_final": true,
+      "stats": {},
+      "starter_set": "Town Volunteer",
+      "texture_path": "res://assets/equipment-hd-v1/first-day/first_day_politician_hats.tres"
+    },
+    "first_day_politician_faces": {
+      "name": "Town Volunteer Specs",
+      "category": "faces",
+      "classes": [
+        "Politician"
+      ],
+      "min_level": 1,
+      "rarity": "normal",
+      "source": "shop",
+      "price": 15,
+      "price_final": true,
+      "stats": {},
+      "starter_set": "Town Volunteer",
+      "texture_path": "res://assets/equipment-hd-v1/first-day/first_day_politician_faces.tres"
+    },
+    "first_day_politician_outfits": {
+      "name": "Town Volunteer Jacket",
+      "category": "outfits",
+      "classes": [
+        "Politician"
+      ],
+      "min_level": 1,
+      "rarity": "normal",
+      "source": "shop",
+      "price": 35,
+      "price_final": true,
+      "stats": {
+        "max_soul": 2,
+        "defense": 0.006
+      },
+      "starter_set": "Town Volunteer",
+      "texture_path": "res://assets/equipment-hd-v1/first-day/first_day_politician_outfits.tres"
+    },
+    "first_day_politician_shoes": {
+      "name": "Town Volunteer Shoes",
+      "category": "shoes",
+      "classes": [
+        "Politician"
+      ],
+      "min_level": 1,
+      "rarity": "normal",
+      "source": "shop",
+      "price": 20,
+      "price_final": true,
+      "stats": {},
+      "starter_set": "Town Volunteer",
+      "texture_path": "res://assets/equipment-hd-v1/first-day/first_day_politician_shoes.tres"
+    },
+    "first_day_politician_accessories": {
+      "name": "Town Volunteer Pin",
+      "category": "accessories",
+      "classes": [
+        "Politician"
+      ],
+      "min_level": 1,
+      "rarity": "normal",
+      "source": "shop",
+      "price": 15,
+      "price_final": true,
+      "stats": {},
+      "starter_set": "Town Volunteer",
+      "texture_path": "res://assets/equipment-hd-v1/first-day/first_day_politician_accessories.tres"
     }
   },
   "sets": {
