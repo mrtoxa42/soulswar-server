@@ -320,6 +320,12 @@ class PgAccounts {
         return previous.result;
       }
       if (Number(row.revision) !== input.revision) throw new AccountError('save_conflict', 409);
+      // The profile is locked above. Replays return their original receipt before this check.
+      const day = input.action === 'daily' ? new Date().toISOString().slice(0,10) : null;
+      if (day && (await db.query(
+        "SELECT 1 FROM sw_economy_operations WHERE account_id=$1 AND result ? 'daily' AND result->>'daily'=$2",
+        [row.account_id,day],
+      )).rows.length) throw new AccountError('daily_claimed', 409);
       const data = { ...row.profile, ...(row.class_roster ? { roster: row.class_roster } : {}) };
       let result;
       try {
@@ -335,6 +341,7 @@ class PgAccounts {
         [active, row.account_id, roster, version],
       );
       const receipt = { cost: result.cost, id: input.id, revision: Number(row.revision) + 1 };
+      if (day) receipt.daily = day;
       await db.query(
         'INSERT INTO sw_economy_operations(account_id,id,fingerprint,result) VALUES($1,$2,$3,$4::jsonb)',
         [row.account_id, input.id, signature, JSON.stringify(receipt)],
@@ -491,7 +498,7 @@ class Accounts {
         !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(input.id) ||
         !Number.isSafeInteger(input.revision) ||
         input.revision < 1 ||
-        !['buy', 'equip', 'supply'].includes(input.action) ||
+        !['buy', 'equip', 'supply', 'daily'].includes(input.action) ||
         typeof input.item !== 'string' ||
         input.item.length > 100 ||
         typeof input.category !== 'string'

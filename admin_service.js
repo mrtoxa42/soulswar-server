@@ -3,7 +3,8 @@ const crypto = require('node:crypto');
 const {DeveloperSupport}=require('./developer_support');
 
 class AdminService {
-    constructor({rooms, wss, keys = [], version = '0.6.8', playerDetails=()=>({}),activityPlayers=new Map()}) {
+    constructor({rooms, wss, keys = [], version = '0.6.8', playerDetails=()=>({}),activityPlayers=new Map(),webStats}) {
+        this.webStats = webStats;
         this.rooms = rooms; this.wss = wss; this.version = version;
         this.playerDetails=playerDetails;
         this.activityPlayers=activityPlayers;
@@ -94,7 +95,7 @@ class AdminService {
             session.lastPing=Date.now();this.send(ws,{type:'admin_pong',nonce:String(data.nonce).slice(0,40)});
         }
         if(data.type==='admin_snapshot' && Date.now()-session.lastSnapshot>=3000) {
-            session.lastSnapshot=Date.now();this.send(ws,{type:'admin_snapshot',...this.snapshot()});
+            session.lastSnapshot=Date.now();this.send(ws,{type:'admin_snapshot',...this.snapshot(),web_stats:this.webStats?.snapshot()});
         }
         if(data.type==='admin_pair' && Date.now()-session.lastPair>=1000) {
             session.lastPair=Date.now();

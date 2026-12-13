@@ -19,6 +19,14 @@ function purchase(profile, input) {
   const cls = input.class;
   const active = result.roster?.classes?.[cls] || (result.character.class === cls ? result : null);
   if (!active) fail('class_not_saved');
+  if (input.action === 'daily') {
+    if (input.item !== 'none' || input.category !== 'daily' ||
+        !['Banker','Vampire','Speedster','Politician'].includes(cls) ||
+        !Number.isSafeInteger(active.coins) || active.coins > 1e12 - 25) fail('invalid_purchase');
+    active.coins += 25;
+    if (result.character.class === cls) result.coins = active.coins;
+    return { profile: result, cost: -25 };
+  }
   const owned = (active.owned ||= { items: [], vehicles: [], skins: [] });
   owned.items ||= [];
   owned.vehicles ||= [];

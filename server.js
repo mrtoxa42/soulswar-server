@@ -113,7 +113,17 @@ const clans = new Clans(
 );
 const clanTimer = setInterval(() => clans.tick(), 50);
 clanTimer.unref();
+const { WebStats, cityRoom } = require('./web_site');
+const webStats = new WebStats(accounts.store?.pool);
 const httpServer = require('node:http').createServer((req, res) => {
+  if (req.url.startsWith('/web-event/')) {
+    req.resume();
+    const ok = req.method === 'POST' && webStats.pool &&
+      webStats.record(req.url.slice(11), require('./client_ip').clientIp(req));
+    res.writeHead(ok ? 204 : 400, { 'Cache-Control': 'no-store' });
+    res.end();
+    return;
+  }
   if (req.url.startsWith('/accounts/')) {
     accounts.handle(req, res).catch(() => {
       if (!res.headersSent) res.writeHead(503);
@@ -177,6 +187,7 @@ const activities = new SessionActivity((zone) => WORLD_ZONES.has(zone));
 const keyFile =
   process.env.ADMIN_PUBLIC_KEYS_FILE || path.join(__dirname, 'admin_public_keys.json');
 const admin = new AdminService({
+  webStats,
   rooms,
   wss,
   activityPlayers: activities.players,
@@ -818,7 +829,8 @@ wss.on('connection', (ws, req) => {
         }
         if (ws.joinSerial !== joinSerial || ws.readyState !== 1) return;
         if (playerRoom) handleDisconnect(playerRoom, playerId);
-        playerRoom = getOrCreateRoom(zone, zone === EXPEDITION_RAID ? data.expedition_ticket : '');
+        const invitedRoom = cityRoom(rooms, zone, data.invite_room, ROOM_MAX_PLAYERS);
+        playerRoom = invitedRoom || getOrCreateRoom(zone, zone === EXPEDITION_RAID ? data.expedition_ticket : '');
         const newPlayer = {
           ws: ws,
           id: playerId,
@@ -883,6 +895,8 @@ wss.on('connection', (ws, req) => {
         ws.send(
           JSON.stringify({
             type: 'welcome',
+            web_site: 1,
+            invite_joined: Boolean(invitedRoom),
             competitive_level: newPlayer.competitive_level,
             account_economy: 1,
             durable_minigame_rewards: rewardDelivery ? 1 : 0,
