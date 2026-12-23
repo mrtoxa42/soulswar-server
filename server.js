@@ -116,6 +116,9 @@ clanTimer.unref();
 const { WebStats, cityRoom } = require('./web_site');
 const webStats = new WebStats(accounts.store?.pool);
 const httpServer = require('node:http').createServer((req, res) => {
+  if (req.method === 'GET' && req.url === '/portal-status') {
+    return require('./portal_status').respond(rooms, res);
+  }
   if (req.url.startsWith('/web-event/')) {
     req.resume();
     const ok = req.method === 'POST' && webStats.pool &&
